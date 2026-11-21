@@ -111,7 +111,16 @@ public class VulnerableController {
         Map<String, Object> response = new HashMap<>();
         try {
             // Vulnerable: User input directly in shell command
-            Process process = Runtime.getRuntime().exec(cmd);
+            List<String> allowedCmds = new ArrayList<String>();
+            allowedCmds.add("/usr/bin/ls");
+            allowedCmds.add("/usr/bin/cat");
+             if (allowedCmds.contains(cmd)){
+                Process proc = Runtime.getRuntime().exec(cmd);
+                else 
+             { throw new IllegalArgumentException("Invalid command");
+             }
+
+                 
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
             StringBuilder output = new StringBuilder();
             String line;
