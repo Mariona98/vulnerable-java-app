@@ -106,32 +106,39 @@ public class VulnerableController {
     }
 
     // VULNERABILITY: Command Injection (CWE-78)
+
+    private static final Set<String> ALLOWED_COMMANDS = Set.of("ls", "cat");
+    
     @GetMapping("/exec")
     public Map<String, Object> executeCommand(@RequestParam String cmd) {
         Map<String, Object> response = new HashMap<>();
-        try {
-            // Vulnerable: User input directly in shell command
-            List<String> allowedCmds = new ArrayList<String>();
-            allowedCmds.add("/usr/bin/ls");
-            allowedCmds.add("/usr/bin/cat");
-             if (allowedCmds.contains(cmd)){
-                Process proc = Runtime.getRuntime().exec(cmd);
-                else 
-             { throw new IllegalArgumentException("Invalid command");
-             }
+    
+    if (!ALLOWED_COMMANDS.contains(cmd)) {
+        throw new IllegalArgumentException("Invalid command");
+    }
 
-                 
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            StringBuilder output = new StringBuilder();
+    try {
+        
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.redirectErrorStream(true);
+        Process process = pb.start();
+
+        
+        StringBuilder output = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 output.append(line).append("\n");
             }
+        }
             process.waitFor();
 
             response.put("success", true);
             response.put("output", output.toString());
         } catch (Exception e) {
+            
+            Thread.currentThread().interrupt();
             response.put("error", e.getMessage());
         }
         return response;
