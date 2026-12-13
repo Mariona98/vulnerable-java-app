@@ -17,6 +17,9 @@ import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.sql.*;
 import java.util.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -165,23 +168,77 @@ public Map<String, Object> getFile(@RequestParam String filename) {
 }
 
     // VULNERABILITY: Unrestricted File Upload (CWE-434)
-    @PostMapping("/upload")
-    public Map<String, Object> uploadFile(@RequestParam("file") String fileContent,
-                                          @RequestParam("filename") String filename) {
-        Map<String, Object> response = new HashMap<>();
-        try {
-            // Vulnerable: No file type validation, no size limits
-            String uploadPath = System.getProperty("user.dir") + "/uploads/" + filename;
-            Files.write(Paths.get(uploadPath), fileContent.getBytes());
+   
+@PostMapping("/upload")
+public Map<String, Object> uploadFile(
+        @RequestParam("file") String fileContent,
+        @RequestParam("filename") String filename) {
 
-            response.put("success", true);
-            response.put("filename", filename);
-            response.put("path", uploadPath);
-        } catch (IOException e) {
-            response.put("error", e.getMessage());
+    Map<String, Object> response = new HashMap<>();
+    try {
+        //ελεγχος ονοματος για traversal
+        if (filename == null || filename.isBlank()
+                || filename.contains("..")
+                || filename.contains("/")
+                || filename.contains("\\")
+                || filename.indexOf('\0') >= 0) {
+            response.put("error", "Invalid filename");
+            return response;
         }
-        return response;
+
+        // ελεγχος τυπου για μη εκτελέσιμα επικύνδυνα αρχεία δηλαδη που περιέχουν "."
+
+        int dot = filename.lastIndexOf('.');
+        if (dot < 0 || dot == filename.length() - 1) {
+            response.put("error", "File must have an extension");
+            return response;
+        }
+        String ext = filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+//επιτρέπω μονο ασφαλη εκτελεσιμα
+        Set<String> ALLOWED_EXTENSIONS = Set.of(
+                "jpg", "jpeg", "png", "gif", "webp",   // εικόνες
+                "pdf", "txt", "csv"                    // έγγραφα
+        );
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            response.put("error", "File type not allowed");
+            return response;
+        }
+
+        // έλεγχος για το μέγεθος
+        byte[] bytes = fileContent.getBytes(StandardCharsets.UTF_8);
+        final int MAX_BYTES = 5 * 1024 * 1024;  // 5 MB
+        if (bytes.length > MAX_BYTES) {
+            response.put("error", "File too large (max 5MB)");
+            return response;
+        }
+        if (bytes.length == 0) {
+            response.put("error", "File is empty");
+            return response;
+        }
+
+        // ασφαλής διαδρομη οπως και στο προηγουμενο traversal
+        Path uploadsDir = Paths.get(System.getProperty("user.dir"), "uploads")
+                               .toAbsolutePath().normalize();
+        Files.createDirectories(uploadsDir);
+
+        Path target = uploadsDir.resolve(filename).normalize();
+        if (!target.startsWith(uploadsDir)) {         
+            response.put("error", "Invalid filename");
+            return response;
+        }
+
+        
+        Files.write(target, bytes);
+
+        response.put("success", true);
+        response.put("filename", filename);
+        
+    } catch (IOException | InvalidPathException e) {
+        
+        response.put("error", "Upload failed");
     }
+    return response;
+}
 
     // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
     @GetMapping("/search")
