@@ -143,21 +143,26 @@ public class VulnerableController {
         }
         return response;
     }
+// VULNERABILITY: Path Traversal (CWE-22)
+@GetMapping("/files")
+public Map<String, Object> getFile(@RequestParam String filename) {
+    Map<String, Object> response = new HashMap<>();
+    try {
+        Path uploadsDir = Paths.get(System.getProperty("user.dir"), "uploads")
+                               .toAbsolutePath().normalize();
+        Path target = uploadsDir.resolve(filename).normalize();
 
-    // VULNERABILITY: Path Traversal (CWE-22)
-    @GetMapping("/files")
-    public Map<String, Object> getFile(@RequestParam String filename) {
-        Map<String, Object> response = new HashMap<>();
-        try {
-            // Vulnerable: No sanitization of file path
-            String filePath = System.getProperty("user.dir") + "/uploads/" + filename;
-            String content = new String(Files.readAllBytes(Paths.get(filePath)));
-            response.put("content", content);
-        } catch (IOException e) {
-            response.put("error", "File not found");
+        if (!target.startsWith(uploadsDir)) {          // αν δεν έχει την προέλευση που θέλουμε δε γίνονται δεκτό
+            response.put("error", "Invalid filename");
+            return response;
         }
-        return response;
+
+        response.put("content", new String(Files.readAllBytes(target)));
+    } catch (IOException | InvalidPathException e) {
+        response.put("error", "File not found");
     }
+    return response;
+}
 
     // VULNERABILITY: Unrestricted File Upload (CWE-434)
     @PostMapping("/upload")
