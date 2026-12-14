@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.*;
 import org.w3c.dom.Document;
 import org.yaml.snakeyaml.Yaml;
+import org.mindrot.jbcrypt.BCrypt;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -433,26 +434,26 @@ public void redirect(@RequestParam String url, HttpServletResponse response) thr
     }
 
     // VULNERABILITY: Weak Cryptography (CWE-327)
-    @PostMapping("/hash")
-    public Map<String, Object> hashPassword(@RequestBody Map<String, String> request) {
-        Map<String, Object> response = new HashMap<>();
-        try {
-            String password = request.get("password");
-            // Vulnerable: Using weak hash algorithm (MD5)
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                hexString.append(String.format("%02x", b));
-            }
-
-            response.put("hash", hexString.toString());
-            response.put("algorithm", "MD5");
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+@PostMapping("/hash")
+public Map<String, Object> hashPassword(@RequestBody Map<String, String> request) {
+    Map<String, Object> response = new HashMap<>();
+    try {
+        String password = request.get("password");
+        if (password == null || password.isBlank()) {
+            response.put("error", "Password required");
+            return response;
         }
-        return response;
+
+        // salt ενσωματωμένο και work factor 
+        String hash = BCrypt.hashpw(password, BCrypt.gensalt(12));
+
+        response.put("hash", hash);
+        response.put("algorithm", "bcrypt");
+    } catch (Exception e) {
+        response.put("error", "Hashing failed");
     }
+    return response;
+}
 
     @GetMapping("/health")
     public Map<String, String> health() {
