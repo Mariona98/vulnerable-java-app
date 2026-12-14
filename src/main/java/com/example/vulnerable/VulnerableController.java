@@ -291,22 +291,12 @@ public String search(@RequestParam String query) {
     }
 
     // VULNERABILITY: Insecure Deserialization (CWE-502)
-    @PostMapping("/deserialize")
-    public Map<String, Object> deserialize(@RequestBody byte[] data) {
-        Map<String, Object> response = new HashMap<>();
-        try {
-            // Vulnerable: Deserializing untrusted data
-            ByteArrayInputStream bis = new ByteArrayInputStream(data);
-            ObjectInputStream ois = new ObjectInputStream(bis);
-            Object obj = ois.readObject();
-            ois.close();
-
-            response.put("result", obj.toString());
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
-        }
-        return response;
-    }
+@PostMapping("/deserialize")
+public Map<String, Object> deserialize(@RequestBody Map<String, Object> data) {
+    Map<String, Object> response = new HashMap<>();
+    response.put("result", data.toString());
+    return response;
+}
 
     // VULNERABILITY: Missing Authentication (CWE-862)
     @DeleteMapping("/admin/users/{userId}")
