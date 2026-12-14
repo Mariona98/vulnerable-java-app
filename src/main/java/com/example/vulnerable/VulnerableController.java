@@ -21,7 +21,8 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import org.springframework.web.util.HtmlUtils;
-
+import java.security.SecureRandom;
+import java.util.Base64;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -393,19 +394,19 @@ public Map<String, Object> deserialize(@RequestBody Map<String, Object> data) {
     }
 
     // VULNERABILITY: Insecure Randomness (CWE-330)
-    @GetMapping("/token")
-    public Map<String, Object> getToken() {
-        // Vulnerable: Random is not cryptographically secure
-        Random random = new Random();
-        String token = "";
-        for (int i = 0; i < 16; i++) {
-            token += (char) ('a' + random.nextInt(26));
-        }
+@GetMapping("/token")
+public Map<String, Object> getToken() {
+    SecureRandom secureRandom = new SecureRandom();
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("token", token);
-        return response;
-    }
+    byte[] bytes = new byte[32];              
+    secureRandom.nextBytes(bytes);
+
+    String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+    Map<String, Object> response = new HashMap<>();
+    response.put("token", token);
+    return response;
+}
 
     // VULNERABILITY: Open Redirect (CWE-601)
  @GetMapping("/redirect")
