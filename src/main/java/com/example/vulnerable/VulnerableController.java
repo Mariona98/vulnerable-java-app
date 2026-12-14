@@ -407,11 +407,16 @@ public Map<String, Object> deserialize(@RequestBody Map<String, Object> data) {
     }
 
     // VULNERABILITY: Open Redirect (CWE-601)
-    @GetMapping("/redirect")
-    public void redirect(@RequestParam String url, HttpServletResponse response) throws IOException {
-        // Vulnerable: No validation of redirect URL
-        response.sendRedirect(url);
+ @GetMapping("/redirect")
+public void redirect(@RequestParam String url, HttpServletResponse response) throws IOException {
+    // μόνο σχετική διαδρομη
+    if (url == null || !url.startsWith("/") || url.startsWith("//")
+            || url.contains("\\") || url.contains("\r") || url.contains("\n")) {
+        response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid redirect URL");
+        return;
     }
+    response.sendRedirect(url);
+}
 
     // VULNERABILITY: Information Disclosure through Error Messages (CWE-209)
     @GetMapping("/error-test")
