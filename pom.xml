@@ -474,6 +474,12 @@
             <artifactId>httpasyncclient</artifactId>
             <version>4.1.3</version>
         </dependency>
+<!---For passwords jbcrypt--->
+         <dependency>
+    <groupId>org.mindrot</groupId>
+    <artifactId>jbcrypt</artifactId>
+    <version>0.4</version>
+         </dependency>
 
         <!-- Flyway (DB migrations) -->
         <dependency>
