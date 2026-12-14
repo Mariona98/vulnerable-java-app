@@ -19,6 +19,7 @@ import java.sql.*;
 import java.util.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import org.springframework.web.util.HtmlUtils;
 
 
 /**
@@ -241,11 +242,11 @@ public Map<String, Object> uploadFile(
 }
 
     // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
-    @GetMapping("/search")
-    public String search(@RequestParam String query) {
-        // Vulnerable: Reflects user input without sanitization
-        return "<h1>Search Results for: " + query + "</h1>";
-    }
+@GetMapping("/search")
+public String search(@RequestParam String query) {
+    String safe = HtmlUtils.htmlEscape(query);// μετατροπη όλων των συμβόλων του html σε String
+    return "<h1>Search Results for: " + safe + "</h1>";
+}
 
     // VULNERABILITY: Server-Side Request Forgery (SSRF) (CWE-918)
     @GetMapping("/proxy")
